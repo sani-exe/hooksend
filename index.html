@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discord Webhook Sender</title>
+  <style>
+    :root {
+      --bg: #1e1f22;
+      --surface: #2b2d31;
+      --border: #3f4147;
+      --text: #f2f3f5;
+      --muted: #b5bac1;
+      --accent: #5865f2;
+      --danger: #ed4245;
+      --success: #23a559;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 1.75rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.7rem 0.85rem;
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+    .row {
+      display: flex;
+      gap: 0.75rem;
+    }
+    .row > * { flex: 1; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1.1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      width: 100%;
+      margin-top: 0.25rem;
+    }
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      font-size: 0.85rem;
+      padding: 0.5rem 0.85rem;
+      margin-top: 1.25rem;
+    }
+    .btn-danger:hover { background: rgba(237,66,69,0.15); }
+    .status {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status.success { display: block; background: rgba(35,165,89,0.15); color: var(--success); }
+    .status.error   { display: block; background: rgba(237,66,69,0.15); color: var(--danger); }
+    .webhook-list {
+      margin-bottom: 1rem;
+    }
+    .webhook-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .webhook-item:hover, .webhook-item.active {
+      border-color: var(--accent);
+    }
+    .webhook-item span {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.9rem;
+    }
+    .webhook-item button {
+      background: none;
+      color: var(--muted);
+      padding: 0.2rem 0.4rem;
+      font-size: 0.8rem;
+    }
+    .webhook-item button:hover { color: var(--danger); }
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.25rem 0;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: -0.6rem;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Discord Webhook Sender</h1>
+
+    <!-- Saved webhooks -->
+    <div id="savedSection">
+      <label>Saved Webhooks</label>
+      <div id="webhookList" class="webhook-list"></div>
+    </div>
+
+    <!-- Add / select webhook -->
+    <label for="webhookUrl">Webhook URL</label>
+    <input type="url" id="webhookUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+    <div class="row">
+      <button class="btn-secondary" id="saveBtn" style="flex:0 0 auto">Save</button>
+      <button class="btn-secondary" id="useBtn" style="flex:1">Use This Webhook</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Message form -->
+    <label for="username">Display Name (optional)</label>
+    <input type="text" id="username" placeholder="Leave empty to use webhook default" maxlength="80">
+
+    <label for="avatar">Avatar URL (optional)</label>
+    <input type="url" id="avatar" placeholder="https://example.com/avatar.png">
+    <p class="hint">Must be a direct image link (png/jpg/gif/webp)</p>
+
+    <label for="content">Message</label>
+    <textarea id="content" placeholder="Type your message here..." maxlength="2000"></textarea>
+
+    <button class="btn-primary" id="sendBtn">Send Message</button>
+
+    <div id="status" class="status"></div>
+
+    <button class="btn-danger" id="resetBtn">Reset All Data</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'discord_webhooks_v1';
+
+    // Elements
+    const webhookUrlInput = document.getElementById('webhookUrl');
+    const usernameInput   = document.getElementById('username');
+    const avatarInput     = document.getElementById('avatar');
+    const contentInput    = document.getElementById('content');
+    const sendBtn         = document.getElementById('sendBtn');
+    const saveBtn         = document.getElementById('saveBtn');
+    const useBtn          = document.getElementById('useBtn');
+    const resetBtn        = document.getElementById('resetBtn');
+    const statusEl        = document.getElementById('status');
+    const listEl          = document.getElementById('webhookList');
+    const savedSection    = document.getElementById('savedSection');
+
+    let currentWebhook = null;
+
+    function loadWebhooks() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveWebhooks(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderList() {
+      const list = loadWebhooks();
+      listEl.innerHTML = '';
+
+      if (list.length === 0) {
+        savedSection.style.display = 'none';
+        return;
+      }
+      savedSection.style.display = 'block';
+
+      list.forEach((url, index) => {
+        const item = document.createElement('div');
+        item.className = 'webhook-item' + (url === currentWebhook ? ' active' : '');
+        item.innerHTML = `
+          <span title="\( {url}"> \){url.replace('https://discord.com/api/webhooks/', '…/')}</span>
+          <button data-index="${index}" title="Remove">✕</button>
+        `;
+        item.querySelector('span').addEventListener('click', () => {
+          currentWebhook = url;
+          webhookUrlInput.value = url;
+          renderList();
+          showStatus('Selected saved webhook', 'success');
+        });
+        item.querySelector('button').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const updated = loadWebhooks().filter((_, i) => i !== index);
+          saveWebhooks(updated);
+          if (currentWebhook === url) currentWebhook = null;
+          renderList();
+        });
+        listEl.appendChild(item);
+      });
+    }
+
+    function showStatus(msg, type) {
+      statusEl.textContent = msg;
+      statusEl.className = 'status ' + type;
+      setTimeout(() => {
+        statusEl.className = 'status';
+      }, 4000);
+    }
+
+    // Save webhook
+    saveBtn.addEventListener('click', () => {
+      const url = webhookUrlInput.value.trim();
+      if (!url.startsWith('https://discord.com/api/webhooks/') &&
+          !url.startsWith('https://discordapp.com/api/webhooks/')) {
+        showStatus('Please enter a valid Discord webhook URL', 'error');
+        return;
+      }
+      const list = loadWebhooks();
+      if (!list.includes(url)) {
+        list.push(url);
+        saveWebhooks(list);
+      }
+      currentWebhook = url;
+      renderList();
+      showStatus('Webhook saved', 'success');
+    });
+
+    // Use this webhook (without necessarily saving)
+    useBtn.addEventListener('click', () => {
+      const url = webhookUrlInput.value.trim();
+      if (!url) {
+        showStatus('Enter a webhook URL first', 'error');
+        return;
+      }
+      currentWebhook = url;
+      renderList();
+      showStatus('Using this webhook', 'success');
+    });
+
+    // Send message
+    sendBtn.addEventListener('click', async () => {
+      const url = currentWebhook || webhookUrlInput.value.trim();
+      const content = contentInput.value.trim();
+
+      if (!url) {
+        showStatus('No webhook selected', 'error');
+        return;
+      }
+      if (!content) {
+        showStatus('Message cannot be empty', 'error');
+        return;
+      }
+
+      const payload = { content };
+
+      const username = usernameInput.value.trim();
+      if (username) payload.username = username;
+
+      const avatar = avatarInput.value.trim();
+      if (avatar) payload.avatar_url = avatar;
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Sending…';
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok || res.status === 204) {
+          showStatus('Message sent successfully!', 'success');
+          contentInput.value = '';
+        } else {
+          const err = await res.text();
+          showStatus(`Failed: ${res.status} – ${err.slice(0, 120)}`, 'error');
+        }
+      } catch (err) {
+        showStatus('Network error: ' + err.message, 'error');
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Send Message';
+      }
+    });
+
+    // Reset everything
+    resetBtn.addEventListener('click', () => {
+      if (confirm('Delete all saved webhooks and clear the form?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        currentWebhook = null;
+        webhookUrlInput.value = '';
+        usernameInput.value = '';
+        avatarInput.value = '';
+        contentInput.value = '';
+        renderList();
+        showStatus('All data cleared', 'success');
+      }
+    });
+
+    // Init
+    renderList();
+  </script>
+</body>
+</html>
