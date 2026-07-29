@@ -23,7 +23,7 @@ Send messages with custom username and avatar — no backend, no dependencies, f
 
 ## Live Demo
 
-**[Open HookSend](https://yourusername.github.io/hooksend/)**
+**[Open HookSend](https://sani-exe.github.io/hooksend/)**
 
 ---
 
