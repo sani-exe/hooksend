@@ -11,13 +11,16 @@ Send messages with custom username and avatar — no backend, no dependencies, f
 
 ## Features
 
-- Save and reuse multiple Discord webhook URLs
-- Override username and avatar on every message
-- Clean, modern dark UI
-- Fully client-side (runs entirely in the browser)
-- Data stored locally using `localStorage`
-- One-click reset of all saved data
-- Zero dependencies
+- Save, name, select, and remove multiple Discord webhooks
+- Compose rich messages with live Discord-style preview
+- Add embed titles, descriptions, colors, and footers
+- Override the webhook username and avatar
+- Add text-to-speech and `@everyone` payload options
+- Upload multiple file attachments
+- Copy the generated JSON payload
+- Auto-save drafts locally and recover them after a reload
+- Review, reuse, resend, or delete recent sent messages
+- Responsive dark interface with no external dependencies
 
 ---
 
