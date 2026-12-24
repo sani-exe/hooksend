@@ -3,361 +3,974 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Discord Webhook Sender</title>
+  <meta name="theme-color" content="#111318">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235865f2'/%3E%3Cpath d='M14 34l13 13 24-30' fill='none' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>HookSend - Discord Webhook Sender</title>
   <style>
     :root {
-      --bg: #1e1f22;
-      --surface: #2b2d31;
-      --border: #3f4147;
+      --bg: #111318;
+      --panel: #17191f;
+      --panel-2: #1d2027;
+      --panel-3: #23262e;
+      --border: #30333d;
       --text: #f2f3f5;
-      --muted: #b5bac1;
+      --muted: #aab0bb;
       --accent: #5865f2;
+      --accent-hover: #4752c4;
       --danger: #ed4245;
       --success: #23a559;
+      --warning: #f0b232;
+      --shadow: 0 18px 50px rgba(0, 0, 0, .28);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
     body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0;
       min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 2rem 1rem;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(88, 101, 242, .10), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    .container {
-      width: 100%;
-      max-width: 520px;
-      background: var(--surface);
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      padding: 1.75rem;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 24px auto;
     }
-    h1 {
-      font-size: 1.4rem;
-      margin-bottom: 1.25rem;
+    .topbar {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--accent);
+      box-shadow: 0 8px 22px rgba(88, 101, 242, .25);
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -.2px; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; gap: 8px; }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 14px;
+    }
+    .panel {
+      background: rgba(23, 25, 31, .94);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+    .sidebar { padding: 14px; align-self: start; }
+    .main { min-width: 0; }
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .section-heading h2 {
+      margin: 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
     }
     label {
       display: block;
-      font-size: 0.85rem;
+      margin: 0 0 7px;
       color: var(--muted);
-      margin-bottom: 0.35rem;
+      font-size: 12px;
+      font-weight: 700;
     }
     input, textarea, select {
       width: 100%;
-      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
+      background: var(--bg);
       color: var(--text);
-      padding: 0.7rem 0.85rem;
-      font-size: 0.95rem;
-      margin-bottom: 1rem;
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color .15s, box-shadow .15s;
     }
+    input, select { height: 40px; padding: 0 10px; }
+    textarea { padding: 10px; resize: vertical; }
     input:focus, textarea:focus, select:focus {
       border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(88, 101, 242, .12);
     }
-    textarea {
-      min-height: 110px;
-      resize: vertical;
-    }
-    .row {
-      display: flex;
-      gap: 0.75rem;
-    }
-    .row > * { flex: 1; }
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 0.75rem 1.1rem;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.15s, transform 0.1s;
-    }
-    button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary {
-      background: var(--accent);
-      color: white;
-      width: 100%;
-      margin-top: 0.25rem;
-    }
-    .btn-secondary {
-      background: var(--border);
-      color: var(--text);
-    }
-    .btn-danger {
-      background: transparent;
-      color: var(--danger);
-      border: 1px solid var(--danger);
-      font-size: 0.85rem;
-      padding: 0.5rem 0.85rem;
-      margin-top: 1.25rem;
-    }
-    .btn-danger:hover { background: rgba(237,66,69,0.15); }
-    .status {
-      margin-top: 1rem;
-      padding: 0.75rem;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      display: none;
-    }
-    .status.success { display: block; background: rgba(35,165,89,0.15); color: var(--success); }
-    .status.error   { display: block; background: rgba(237,66,69,0.15); color: var(--danger); }
-    .webhook-list {
-      margin-bottom: 1rem;
-    }
+    .field { margin-bottom: 12px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hint { color: var(--muted); font-size: 11px; margin-top: 5px; }
+    .webhook-list { display: grid; gap: 7px; margin: 10px 0 12px; }
     .webhook-item {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      border: 1px solid transparent;
       border-radius: 8px;
-      padding: 0.6rem 0.75rem;
-      margin-bottom: 0.5rem;
-      cursor: pointer;
-      transition: border-color 0.15s;
+      background: var(--panel-2);
+      color: var(--text);
+      text-align: left;
+      padding: 7px 8px;
     }
-    .webhook-item:hover, .webhook-item.active {
-      border-color: var(--accent);
+    .webhook-item.active { border-color: var(--accent); background: rgba(88, 101, 242, .10); }
+    .webhook-dot {
+      flex: 0 0 auto;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
     }
-    .webhook-item span {
-      flex: 1;
+    .webhook-meta { min-width: 0; flex: 1; }
+    .webhook-name { display: block; font-size: 13px; font-weight: 700; }
+    .webhook-url {
+      display: block;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: 0.9rem;
-    }
-    .webhook-item button {
-      background: none;
       color: var(--muted);
-      padding: 0.2rem 0.4rem;
-      font-size: 0.8rem;
+      font-size: 10px;
+      margin-top: 2px;
     }
-    .webhook-item button:hover { color: var(--danger); }
-    .divider {
-      height: 1px;
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+    }
+    .icon-btn:hover { background: var(--panel-3); color: var(--text); }
+    .btn {
+      min-height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-3);
+      color: var(--text);
+      padding: 0 12px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .btn:hover { border-color: #4a4d58; background: #292c35; }
+    .btn-primary { border-color: var(--accent); background: var(--accent); color: white; }
+    .btn-primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .btn-danger { color: #ff888b; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .full { width: 100%; }
+    .composer { padding: 16px; }
+    .composer-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); gap: 14px; }
+    .tabs {
+      display: flex;
+      gap: 3px;
+      border-bottom: 1px solid var(--border);
+      margin: -16px -16px 16px;
+      padding: 7px 16px 0;
+    }
+    .tab {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 10px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .content-wrap { position: relative; }
+    #content { min-height: 220px; line-height: 1.5; padding-bottom: 32px; }
+    .counter {
+      position: absolute;
+      right: 9px;
+      bottom: 9px;
+      color: var(--muted);
+      font-size: 11px;
+      pointer-events: none;
+    }
+    .counter.over { color: var(--danger); }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 42px;
+      border-top: 1px solid var(--border);
+      margin-top: 12px;
+      padding-top: 10px;
+    }
+    .switch-label { color: var(--text); font-size: 13px; font-weight: 700; }
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      flex: 0 0 auto;
+    }
+    .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
       background: var(--border);
-      margin: 1.25rem 0;
+      transition: .15s;
     }
-    .hint {
-      font-size: 0.8rem;
+    .slider::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: white;
+      transition: .15s;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::after { transform: translateX(16px); }
+    .preview {
+      min-height: 286px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #2b2d31;
+      overflow: hidden;
+    }
+    .preview-message {
+      display: flex;
+      gap: 10px;
+      padding: 16px;
+    }
+    .preview-avatar {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--accent);
+    }
+    .preview-avatar-fallback {
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .preview-body { min-width: 0; }
+    .preview-name { font-size: 14px; font-weight: 800; }
+    .preview-badge {
+      display: inline-block;
+      border-radius: 3px;
+      background: var(--accent);
+      color: white;
+      font-size: 9px;
+      line-height: 14px;
+      padding: 0 4px;
+      margin-left: 5px;
+      vertical-align: 1px;
+    }
+    .preview-time { color: var(--muted); font-size: 10px; margin-left: 6px; }
+    .preview-content {
+      margin-top: 5px;
+      color: #dbdee1;
+      font-size: 14px;
+      line-height: 1.42;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .embed-preview {
+      max-width: 420px;
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      background: #111214;
+      margin-top: 10px;
+      padding: 10px 12px;
+    }
+    .embed-title { font-weight: 800; font-size: 14px; }
+    .embed-description { color: #dbdee1; font-size: 13px; margin-top: 5px; white-space: pre-wrap; }
+    .embed-footer { color: var(--muted); font-size: 10px; margin-top: 8px; }
+    .embed-empty { color: var(--muted); font-size: 12px; padding: 20px 16px; text-align: center; }
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      margin-top: 14px;
+      padding-top: 14px;
+    }
+    .footer-actions { display: flex; gap: 8px; }
+    .status {
+      min-height: 20px;
       color: var(--muted);
-      margin-top: -0.6rem;
-      margin-bottom: 1rem;
+      font-size: 12px;
+    }
+    .status.success { color: var(--success); }
+    .status.error { color: #ff888b; }
+    .file-input { display: none; }
+    .file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 220px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 11px;
+      margin: 8px 6px 0 0;
+      padding: 5px 8px;
+    }
+    .file-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-chip button { border: 0; background: none; color: var(--muted); padding: 0; }
+    .history-list { display: grid; gap: 8px; max-height: 520px; overflow: auto; }
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--panel-2);
+      padding: 10px;
+    }
+    .history-item-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
+    .history-item p {
+      margin: 7px 0 9px;
+      color: #dbdee1;
+      font-size: 12px;
+      line-height: 1.4;
+      max-height: 52px;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+    .history-actions { display: flex; gap: 6px; }
+    .history-actions .btn { min-height: 30px; padding: 0 8px; font-size: 11px; }
+    .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 24px 8px; }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      transform: translateY(20px);
+      opacity: 0;
+      max-width: 360px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--panel-3);
+      box-shadow: var(--shadow);
+      color: var(--text);
+      padding: 11px 13px;
+      font-size: 12px;
+      transition: .18s;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { order: 2; }
+      .composer-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .app { width: min(100% - 20px, 1180px); margin-top: 10px; }
+      .brand p, .top-actions .btn:first-child { display: none; }
+      .field-row { grid-template-columns: 1fr; gap: 0; }
+      .composer { padding: 12px; }
+      .tabs { margin: -12px -12px 12px; padding-left: 12px; }
+      .composer-footer { align-items: stretch; flex-direction: column; }
+      .footer-actions { width: 100%; }
+      .footer-actions .btn { flex: 1; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Discord Webhook Sender</h1>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12.8l4.8 4.8L20 6.4" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div><h1>HookSend</h1><p>Discord webhook studio</p></div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="copyPayloadBtn">Copy JSON</button>
+        <button class="icon-btn" id="clearBtn" title="Clear form" aria-label="Clear form">×</button>
+      </div>
+    </header>
 
-    <!-- Saved webhooks -->
-    <div id="savedSection">
-      <label>Saved Webhooks</label>
-      <div id="webhookList" class="webhook-list"></div>
+    <div class="layout">
+      <aside class="panel sidebar">
+        <div class="section-heading"><h2>Webhooks</h2><span id="webhookCount" class="hint"></span></div>
+        <div id="webhookList" class="webhook-list"></div>
+
+        <div class="field">
+          <label for="webhookName">Name</label>
+          <input id="webhookName" maxlength="40" placeholder="Community server">
+        </div>
+        <div class="field">
+          <label for="webhookUrl">Webhook URL</label>
+          <input type="password" id="webhookUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn full" id="saveBtn">Save webhook</button>
+      </aside>
+
+      <section class="panel main">
+        <div class="composer">
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="message" role="tab">Message</button>
+            <button class="tab" data-tab="embed" role="tab">Embed</button>
+            <button class="tab" data-tab="identity" role="tab">Identity</button>
+            <button class="tab" data-tab="history" role="tab">History</button>
+          </div>
+
+          <div class="composer-grid">
+            <div>
+              <div class="tab-panel active" id="messagePanel">
+                <div class="field">
+                  <label for="content">Message content</label>
+                  <div class="content-wrap">
+                    <textarea id="content" maxlength="2000" placeholder="Write a message..."></textarea>
+                    <span class="counter" id="counter">0 / 2000</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="fileInput">Attachments</label>
+                  <button class="btn" id="fileBtn" type="button">Choose files</button>
+                  <input class="file-input" id="fileInput" type="file" multiple>
+                  <div id="fileList"></div>
+                </div>
+                <div class="switch-row">
+                  <span class="switch-label">Text-to-speech</span>
+                  <label class="switch" aria-label="Text-to-speech">
+                    <input type="checkbox" id="ttsInput">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="switch-row">
+                  <span class="switch-label">Mention everyone</span>
+                  <label class="switch" aria-label="Mention everyone">
+                    <input type="checkbox" id="everyoneInput">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="tab-panel" id="embedPanel">
+                <div class="switch-row" style="border-top:0;margin-top:0;padding-top:0;margin-bottom:12px;">
+                  <span class="switch-label">Include embed</span>
+                  <label class="switch" aria-label="Include embed">
+                    <input type="checkbox" id="embedEnabled">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="field">
+                  <label for="embedTitle">Title</label>
+                  <input id="embedTitle" maxlength="256" placeholder="Update title">
+                </div>
+                <div class="field">
+                  <label for="embedDescription">Description</label>
+                  <textarea id="embedDescription" maxlength="4096" style="min-height:110px" placeholder="Supporting details"></textarea>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="embedColor">Color</label>
+                    <input id="embedColor" type="color" value="#5865f2">
+                  </div>
+                  <div class="field">
+                    <label for="embedFooter">Footer</label>
+                    <input id="embedFooter" maxlength="2048" placeholder="Footer text">
+                  </div>
+                </div>
+              </div>
+
+              <div class="tab-panel" id="identityPanel">
+                <div class="field">
+                  <label for="username">Display name</label>
+                  <input id="username" maxlength="80" placeholder="Webhook default">
+                </div>
+                <div class="field">
+                  <label for="avatar">Avatar URL</label>
+                  <input id="avatar" type="url" placeholder="https://example.com/avatar.png">
+                  <div class="hint">Use a direct image link.</div>
+                </div>
+              </div>
+
+              <div class="tab-panel" id="historyPanel">
+                <div id="historyList" class="history-list"></div>
+              </div>
+            </div>
+
+            <aside>
+              <div class="section-heading"><h2>Preview</h2></div>
+              <div class="preview" id="preview">
+                <div class="preview-message">
+                  <div class="preview-avatar preview-avatar-fallback" id="avatarFallback">H</div>
+                  <img class="preview-avatar" id="avatarPreview" alt="" hidden>
+                  <div class="preview-body" style="flex:1">
+                    <div><span class="preview-name" id="previewName">Webhook</span><span class="preview-badge">BOT</span><span class="preview-time">Today</span></div>
+                    <div class="preview-content" id="previewContent">Your message preview will appear here.</div>
+                    <div id="embedPreview"></div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="composer-footer">
+            <div class="status" id="status" role="status"></div>
+            <div class="footer-actions">
+              <button class="btn" id="draftBtn">Save draft</button>
+              <button class="btn btn-primary" id="sendBtn">Send message</button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
-
-    <!-- Add / select webhook -->
-    <label for="webhookUrl">Webhook URL</label>
-    <input type="url" id="webhookUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
-    <div class="row">
-      <button class="btn-secondary" id="saveBtn" style="flex:0 0 auto">Save</button>
-      <button class="btn-secondary" id="useBtn" style="flex:1">Use This Webhook</button>
-    </div>
-
-    <div class="divider"></div>
-
-    <!-- Message form -->
-    <label for="username">Display Name (optional)</label>
-    <input type="text" id="username" placeholder="Leave empty to use webhook default" maxlength="80">
-
-    <label for="avatar">Avatar URL (optional)</label>
-    <input type="url" id="avatar" placeholder="https://example.com/avatar.png">
-    <p class="hint">Must be a direct image link (png/jpg/gif/webp)</p>
-
-    <label for="content">Message</label>
-    <textarea id="content" placeholder="Type your message here..." maxlength="2000"></textarea>
-
-    <button class="btn-primary" id="sendBtn">Send Message</button>
-
-    <div id="status" class="status"></div>
-
-    <button class="btn-danger" id="resetBtn">Reset All Data</button>
-  </div>
+  </main>
+  <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'discord_webhooks_v1';
+    const WEBHOOKS_KEY = 'hooksend_webhooks_v2';
+    const DRAFT_KEY = 'hooksend_draft_v2';
+    const HISTORY_KEY = 'hooksend_history_v2';
 
-    // Elements
-    const webhookUrlInput = document.getElementById('webhookUrl');
-    const usernameInput   = document.getElementById('username');
-    const avatarInput     = document.getElementById('avatar');
-    const contentInput    = document.getElementById('content');
-    const sendBtn         = document.getElementById('sendBtn');
-    const saveBtn         = document.getElementById('saveBtn');
-    const useBtn          = document.getElementById('useBtn');
-    const resetBtn        = document.getElementById('resetBtn');
-    const statusEl        = document.getElementById('status');
-    const listEl          = document.getElementById('webhookList');
-    const savedSection    = document.getElementById('savedSection');
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      webhookName: $('webhookName'), webhookUrl: $('webhookUrl'), webhookList: $('webhookList'),
+      saveBtn: $('saveBtn'), webhookCount: $('webhookCount'), content: $('content'),
+      counter: $('counter'), username: $('username'), avatar: $('avatar'), tts: $('ttsInput'),
+      everyone: $('everyoneInput'), sendBtn: $('sendBtn'), status: $('status'),
+      fileBtn: $('fileBtn'), fileInput: $('fileInput'), fileList: $('fileList'), clearBtn: $('clearBtn'),
+      draftBtn: $('draftBtn'), copyPayloadBtn: $('copyPayloadBtn'),
+      embedEnabled: $('embedEnabled'), embedTitle: $('embedTitle'),
+      embedDescription: $('embedDescription'), embedColor: $('embedColor'), embedFooter: $('embedFooter'),
+      previewName: $('previewName'), previewContent: $('previewContent'), embedPreview: $('embedPreview'),
+      avatarFallback: $('avatarFallback'), avatarPreview: $('avatarPreview'), historyList: $('historyList'),
+      toast: $('toast')
+    };
 
     let currentWebhook = null;
+    let selectedFiles = [];
+    let toastTimer;
 
-    function loadWebhooks() {
+    function readJson(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+      catch { return fallback; }
+    }
+
+    function migrateWebhooks() {
+      const saved = readJson(WEBHOOKS_KEY, null);
+      if (saved) return saved.map((item) => typeof item === 'string' ? { name: 'Webhook', url: item } : item);
+      const old = readJson('discord_webhooks_v1', []);
+      return old.map((url) => ({ name: 'Webhook', url }));
+    }
+
+    function getWebhooks() {
+      const value = readJson(WEBHOOKS_KEY, null);
+      if (value !== null) return value;
+      return migrateWebhooks();
+    }
+
+    function setWebhooks(list) {
+      localStorage.setItem(WEBHOOKS_KEY, JSON.stringify(list));
+    }
+
+    function isValidWebhookUrl(url) {
+      return /^https:\/\/(discord\.com|discordapp\.com|canary\.discord\.com|ptb\.discord\.com)\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+/.test(url);
+    }
+
+    function maskWebhook(url) {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-      } catch {
-        return [];
-      }
+        const u = new URL(url);
+        const parts = u.pathname.split('/');
+        return parts.length >= 3 ? `…/${parts[parts.length - 2]}/••••` : 'Discord webhook';
+      } catch { return 'Discord webhook'; }
     }
 
-    function saveWebhooks(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
     }
 
-    function renderList() {
-      const list = loadWebhooks();
-      listEl.innerHTML = '';
+    function showStatus(message, type = '') {
+      els.status.textContent = message;
+      els.status.className = 'status ' + type;
+      showToast(message);
+    }
 
-      if (list.length === 0) {
-        savedSection.style.display = 'none';
+    function renderWebhooks() {
+      const list = getWebhooks();
+      els.webhookList.innerHTML = '';
+      els.webhookCount.textContent = list.length ? `${list.length} saved` : '';
+      if (!list.length) {
+        els.webhookList.innerHTML = '<div class="empty">No saved webhooks</div>';
         return;
       }
-      savedSection.style.display = 'block';
+      list.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'webhook-item' + (currentWebhook === item.url ? ' active' : '');
 
-      list.forEach((url, index) => {
-        const item = document.createElement('div');
-        item.className = 'webhook-item' + (url === currentWebhook ? ' active' : '');
-        item.innerHTML = `
-          <span title="\( {url}"> \){url.replace('https://discord.com/api/webhooks/', '…/')}</span>
-          <button data-index="${index}" title="Remove">✕</button>
-        `;
-        item.querySelector('span').addEventListener('click', () => {
-          currentWebhook = url;
-          webhookUrlInput.value = url;
-          renderList();
-          showStatus('Selected saved webhook', 'success');
+        const select = document.createElement('button');
+        select.type = 'button';
+        select.className = 'webhook-meta';
+        select.style.cssText = 'border:0;background:none;color:inherit;text-align:left;padding:0';
+        select.innerHTML = '<span class="webhook-dot" style="display:inline-block;margin-right:8px"></span><span class="webhook-meta" style="display:inline-block;vertical-align:middle;width:calc(100% - 24px)"><span class="webhook-name"></span><span class="webhook-url"></span></span>';
+        select.queryTo = null;
+        select.querySelector('.webhook-name').textContent = item.name || 'Webhook';
+        select.querySelector('.webhook-url').textContent = maskWebhook(item.url);
+        select.addEventListener('click', () => {
+          currentWebhook = item.url;
+          els.webhookUrl.value = item.url;
+          els.webhookName.value = item.name || '';
+          renderWebhooks();
+          showStatus('Webhook selected');
         });
-        item.querySelector('button').addEventListener('click', (e) => {
-          e.stopPropagation();
-          const updated = loadWebhooks().filter((_, i) => i !== index);
-          saveWebhooks(updated);
-          if (currentWebhook === url) currentWebhook = null;
-          renderList();
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'icon-btn';
+        remove.textContent = '×';
+        remove.title = 'Remove webhook';
+        remove.addEventListener('click', () => {
+          const updated = getWebhooks().filter((_, i) => i !== index);
+          setWebhooks(updated);
+          if (currentWebhook === item.url) {
+            currentWebhook = null;
+            els.webhookUrl.value = '';
+            els.webhookName.value = '';
+          }
+          renderWebhooks();
         });
-        listEl.appendChild(item);
+
+        row.appendChild(select);
+        row.appendChild(remove);
+        els.webhookList.appendChild(row);
       });
     }
 
-    function showStatus(msg, type) {
-      statusEl.textContent = msg;
-      statusEl.className = 'status ' + type;
-      setTimeout(() => {
-        statusEl.className = 'status';
-      }, 4000);
+    function saveWebhook() {
+      const url = els.webhookUrl.value.trim();
+      const name = els.webhookName.value.trim() || 'Webhook';
+      if (!isValidWebhookUrl(url)) {
+        showStatus('Enter a valid Discord webhook URL', 'error');
+        return;
+      }
+      const list = getWebhooks();
+      const existing = list.findIndex((item) => item.url === url);
+      if (existing >= 0) list[existing] = { name, url };
+      else list.push({ name, url });
+      setWebhooks(list);
+      currentWebhook = url;
+      renderWebhooks();
+      showStatus('Webhook saved', 'success');
     }
 
-    // Save webhook
-    saveBtn.addEventListener('click', () => {
-      const url = webhookUrlInput.value.trim();
-      if (!url.startsWith('https://discord.com/api/webhooks/') &&
-          !url.startsWith('https://discordapp.com/api/webhooks/')) {
-        showStatus('Please enter a valid Discord webhook URL', 'error');
-        return;
-      }
-      const list = loadWebhooks();
-      if (!list.includes(url)) {
-        list.push(url);
-        saveWebhooks(list);
-      }
-      currentWebhook = url;
-      renderList();
-      showStatus('Webhook saved', 'success');
-    });
-
-    // Use this webhook (without necessarily saving)
-    useBtn.addEventListener('click', () => {
-      const url = webhookUrlInput.value.trim();
-      if (!url) {
-        showStatus('Enter a webhook URL first', 'error');
-        return;
-      }
-      currentWebhook = url;
-      renderList();
-      showStatus('Using this webhook', 'success');
-    });
-
-    // Send message
-    sendBtn.addEventListener('click', async () => {
-      const url = currentWebhook || webhookUrlInput.value.trim();
-      const content = contentInput.value.trim();
-
-      if (!url) {
-        showStatus('No webhook selected', 'error');
-        return;
-      }
-      if (!content) {
-        showStatus('Message cannot be empty', 'error');
-        return;
-      }
-
+    function getPayload() {
+      const content = els.content.value;
       const payload = { content };
+      if (els.username.value.trim()) payload.username = els.username.value.trim();
+      if (els.avatar.value.trim()) payload.avatar_url = els.avatar.value.trim();
+      if (els.tts.checked) payload.tts = true;
+      if (els.everyone.checked) payload.allowed_mentions = { parse: ['everyone'] };
+      if (els.embedEnabled.checked) {
+        const embed = {};
+        if (els.embedTitle.value.trim()) embed.title = els.embedTitle.value.trim();
+        if (els.embedDescription.value.trim()) embed.description = els.embedDescription.value.trim();
+        if (els.embedFooter.value.trim()) embed.footer = { text: els.embedFooter.value.trim() };
+        if (els.embedColor.value) embed.color = parseInt(els.embedColor.value.slice(1), 16);
+        if (Object.keys(embed).length) payload.embeds = [embed];
+      }
+      return payload;
+    }
 
-      const username = usernameInput.value.trim();
-      if (username) payload.username = username;
+    function getDraftData() {
+      return {
+        content: els.content.value, username: els.username.value, avatar: els.avatar.value,
+        tts: els.tts.checked, everyone: els.everyone.checked,
+        embedEnabled: els.embedEnabled.checked, embedTitle: els.embedTitle.value,
+        embedDescription: els.embedDescription.value, embedColor: els.embedColor.value,
+        embedFooter: els.embedFooter.value
+      };
+    }
 
-      const avatar = avatarInput.value.trim();
-      if (avatar) payload.avatar_url = avatar;
+    function loadDraft() {
+      const draft = readJson(DRAFT_KEY, null);
+      if (!draft) return;
+      els.content.value = draft.content || '';
+      els.username.value = draft.username || '';
+      els.avatar.value = draft.avatar || '';
+      els.tts.checked = !!draft.tts;
+      els.everyone.checked = !!draft.everyone;
+      els.embedEnabled.checked = !!draft.embedEnabled;
+      els.embedTitle.value = draft.embedTitle || '';
+      els.embedDescription.value = draft.embedDescription || '';
+      els.embedColor.value = draft.embedColor || '#5865f2';
+      els.embedFooter.value = draft.embedFooter || '';
+      updatePreview();
+    }
 
-      sendBtn.disabled = true;
-      sendBtn.textContent = 'Sending…';
+    function saveDraft() {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(getDraftData()));
+      showStatus('Draft saved locally', 'success');
+    }
 
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+    function clearDraftOnly() {
+      localStorage.removeItem(DRAFT_KEY);
+    }
+
+    function clearForm() {
+      els.content.value = '';
+      els.username.value = '';
+      els.avatar.value = '';
+      els.tts.checked = false;
+      els.everyone.checked = false;
+      els.embedEnabled.checked = false;
+      els.embedTitle.value = '';
+      els.embedDescription.value = '';
+      els.embedColor.value = '#5865f2';
+      els.embedFooter.value = '';
+      selectedFiles = [];
+      els.fileInput.value = '';
+      renderFiles();
+      clearDraftOnly();
+      updatePreview();
+      showStatus('Form cleared');
+    }
+
+    function renderFiles() {
+      els.fileList.innerHTML = '';
+      selectedFiles.forEach((file, index) => {
+        const chip = document.createElement('span');
+        chip.className = 'file-chip';
+        chip.innerHTML = '<span></span><button type="button" title="Remove">×</button>';
+        chip.querySelector('span').textContent = `${file.name} · ${formatBytes(file.size)}`;
+        chip.querySelector('button').addEventListener('click', () => {
+          selectedFiles.splice(index, 1);
+          renderFiles();
         });
+        els.fileList.appendChild(chip);
+      });
+    }
 
-        if (res.ok || res.status === 204) {
-          showStatus('Message sent successfully!', 'success');
-          contentInput.value = '';
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return `${(bytes / 1024 ** i).toFixed(i ? 1 : 0)} ${units[i]}`;
+    }
+
+    function updatePreview() {
+      const name = els.username.value.trim() || 'Webhook';
+      els.previewName.textContent = name;
+      els.previewContent.textContent = els.content.value.trim() || 'Your message preview will appear here.';
+      els.previewContent.style.display = els.content.value ? 'block' : 'block';
+      els.counter.textContent = `${els.content.value.length} / 2000`;
+      els.counter.classList.toggle('over', els.content.value.length > 2000);
+
+      const avatar = els.avatar.value.trim();
+      if (/^https?:\/\//.test(avatar)) {
+        els.avatarPreview.src = avatar;
+        els.avatarPreview.hidden = false;
+        els.avatarFallback.hidden = true;
+      } else {
+        els.avatarPreview.hidden = true;
+        els.avatarFallback.hidden = false;
+        els.avatarFallback.textContent = name.charAt(0).toUpperCase() || 'H';
+      }
+
+      els.embedPreview.innerHTML = '';
+      if (!els.embedEnabled.checked) return;
+      const title = els.embedTitle.value.trim();
+      const description = els.embedDescription.value.trim();
+      const footer = els.embedFooter.value.trim();
+      if (!title && !description && !footer) {
+        els.embedPreview.innerHTML = '<div class="embed-empty">Embed preview</div>';
+        return;
+      }
+      const embed = document.createElement('div');
+      embed.className = 'embed-preview';
+      embed.style.borderLeftColor = els.embedColor.value;
+      if (title) {
+        const el = document.createElement('div');
+        el.className = 'embed-title';
+        el.textContent = title;
+        embed.appendChild(el);
+      }
+      if (description) {
+        const el = document.createElement('div');
+        el.className = 'embed-description';
+        el.textContent = description;
+        embed.appendChild(el);
+      }
+      if (footer) {
+        const el = document.createElement('div');
+        el.className = 'embed-footer';
+        el.textContent = footer;
+        embed.appendChild(el);
+      }
+      els.embedPreview.appendChild(embed);
+    }
+
+    function addHistory(payload, webhookUrl) {
+      const history = readJson(HISTORY_KEY, []);
+      history.unshift({
+        id: Date.now(),
+        sentAt: new Date().toISOString(),
+        webhookUrl,
+        payload
+      });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 20)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = readJson(HISTORY_KEY, []);
+      els.historyList.innerHTML = '';
+      if (!history.length) {
+        els.historyList.innerHTML = '<div class="empty">No sent messages yet</div>';
+        return;
+      }
+      history.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+        const content = item.payload?.content || item.payload?.embeds?.[0]?.title || '(Embed only)';
+        const date = new Date(item.sentAt);
+        row.innerHTML = '<div class="history-item-head"><span></span><span></span></div><p></p><div class="history-actions"><button class="btn resend-btn">Resend</button><button class="btn reuse-btn">Reuse</button><button class="btn delete-btn">Delete</button></div>';
+        row.querySelector('.history-item-head span:first-child').textContent = date.toLocaleString();
+        row.querySelector('.history-item-head span:last-child').textContent = maskWebhook(item.webhookUrl);
+        row.querySelector('p').textContent = content;
+        row.querySelector('.resend-btn').addEventListener('click', () => sendPayload(item.payload, item.webhookUrl));
+        row.querySelector('.reuse-btn').addEventListener('click', () => {
+          els.content.value = item.payload.content || '';
+          els.username.value = item.payload.username || '';
+          els.avatar.value = item.payload.avatar_url || '';
+          els.tts.checked = !!item.payload.tts;
+          els.everyone.checked = !!item.payload.allowed_mentions?.parse?.includes('everyone');
+          const embed = item.payload.embeds?.[0];
+          els.embedEnabled.checked = !!embed;
+          els.embedTitle.value = embed?.title || '';
+          els.embedDescription.value = embed?.description || '';
+          els.embedFooter.value = embed?.footer?.text || '';
+          els.embedColor.value = embed?.color !== undefined ? '#' + embed.color.toString(16).padStart(6, '0') : '#5865f2';
+          updatePreview();
+          document.querySelector('[data-tab="message"]').click();
+          showStatus('Payload reused');
+        });
+        row.querySelector('.delete-btn').addEventListener('click', () => {
+          const updated = readJson(HISTORY_KEY, []).filter((entry) => entry.id !== item.id);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+          renderHistory();
+        });
+        els.historyList.appendChild(row);
+      });
+    }
+
+    async function sendPayload(payload, webhookUrl) {
+      if (!webhookUrl || !isValidWebhookUrl(webhookUrl)) {
+        showStatus('Select or enter a valid webhook URL', 'error');
+        return;
+      }
+      if (!payload.content && !payload.embeds?.length) {
+        showStatus('Message or embed cannot be empty', 'error');
+        return;
+      }
+      els.sendBtn.disabled = true;
+      els.sendBtn.textContent = 'Sending...';
+      try {
+        let response;
+        if (selectedFiles.length) {
+          const form = new FormData();
+          form.append('payload_json', JSON.stringify(payload));
+          selectedFiles.forEach((file, index) => form.append(`files[${index}]`, file, file.name));
+          response = await fetch(webhookUrl + (webhookUrl.includes('?') ? '&wait=true' : '?wait=true'), { method: 'POST', body: form });
         } else {
-          const err = await res.text();
-          showStatus(`Failed: ${res.status} – ${err.slice(0, 120)}`, 'error');
+          response = await fetch(webhookUrl + (webhookUrl.includes('?') ? '&wait=true' : '?wait=true'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
         }
-      } catch (err) {
-        showStatus('Network error: ' + err.message, 'error');
+        if (response.ok) {
+          addHistory(payload, webhookUrl);
+          showStatus('Message sent successfully', 'success');
+          els.content.value = '';
+          selectedFiles = [];
+          els.fileInput.value = '';
+          renderFiles();
+          clearDraftOnly();
+          updatePreview();
+        } else {
+          let detail = '';
+          try {
+            const data = await response.json();
+            detail = data.message ? `: ${data.message}` : '';
+          } catch {}
+          showStatus(`Send failed (${response.status})${detail}`, 'error');
+        }
+      } catch (error) {
+        showStatus(`Network error: ${error.message}`, 'error');
       } finally {
-        sendBtn.disabled = false;
-        sendBtn.textContent = 'Send Message';
+        els.sendBtn.disabled = false;
+        els.sendBtn.textContent = 'Send message';
+      }
+    }
+
+    els.saveBtn.addEventListener('click', saveWebhook);
+    els.sendBtn.addEventListener('click', () => {
+      const webhookUrl = currentWebhook || els.webhookUrl.value.trim();
+      sendPayload(getPayload(), webhookUrl);
+    });
+    els.draftBtn.addEventListener('click', saveDraft);
+    els.clearBtn.addEventListener('click', clearForm);
+    els.fileBtn.addEventListener('click', () => els.fileInput.click());
+    els.fileInput.addEventListener('change', () => {
+      selectedFiles = Array.from(els.fileInput.files);
+      const total = selectedFiles.reduce((sum, file) => sum + file.size, 0);
+      if (total > 10 * 1024 * 1024) showStatus('Discord attachments are limited to 10 MB', 'error');
+      renderFiles();
+    });
+    els.copyPayloadBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(getPayload(), null, 2));
+        showStatus('Payload copied', 'success');
+      } catch {
+        showStatus('Could not access the clipboard', 'error');
       }
     });
 
-    // Reset everything
-    resetBtn.addEventListener('click', () => {
-      if (confirm('Delete all saved webhooks and clear the form?')) {
-        localStorage.removeItem(STORAGE_KEY);
-        currentWebhook = null;
-        webhookUrlInput.value = '';
-        usernameInput.value = '';
-        avatarInput.value = '';
-        contentInput.value = '';
-        renderList();
-        showStatus('All data cleared', 'success');
-      }
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((item) => item.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.remove('active'));
+        tab.classList.add('active');
+        $(tab.dataset.tab + 'Panel').classList.add('active');
+        if (tab.dataset.tab === 'history') renderHistory();
+      });
     });
 
-    // Init
-    renderList();
+    [
+      els.content, els.username, els.avatar, els.tts, els.everyone, els.embedEnabled,
+      els.embedTitle, els.embedDescription, els.embedColor, els.embedFooter
+    ].forEach((el) => {
+      el.addEventListener('input', () => {
+        updatePreview();
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(getDraftData()));
+      });
+      el.addEventListener('change', () => {
+        updatePreview();
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(getDraftData()));
+      });
+    });
+
+    renderWebhooks();
+    loadDraft();
+    updatePreview();
   </script>
 </body>
 </html>
